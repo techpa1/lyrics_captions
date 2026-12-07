@@ -41,7 +41,7 @@ typedef LyricsCaptionsPlaybackFactory = Stream<LyricsCaptionsPlayback>? Function
   LyricsCaptionsRequest request,
 );
 
-/// Resolves style from context / brightness (same idea as Cast/Airable host themes).
+/// Resolves style from context / brightness for host theming.
 typedef LyricsCaptionsStyleResolver = LyricsCaptionsStyle Function(
   BuildContext context,
 );
@@ -49,7 +49,7 @@ typedef LyricsCaptionsStyleResolver = LyricsCaptionsStyle Function(
 /// App-wide switch and hooks for the lyrics / captions SDK.
 ///
 /// Set [enabled] to `false` to hide entry points.
-/// Set [style] / [styleResolver] so OEMs can theme like Airable / TuneIn UI.
+/// Set [style] / [styleResolver] so the host can theme colors, fonts, and copy.
 /// Optionally set [opener] to replace the default sheet.
 class LyricsCaptions {
   LyricsCaptions._();

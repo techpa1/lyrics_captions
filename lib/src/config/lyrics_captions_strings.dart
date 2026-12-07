@@ -26,7 +26,7 @@ class LyricsCaptionsStrings {
     this.instrumentalBody = 'This track looks instrumental — no lyrics found.',
     this.captionsNoStreamTitle = 'Stream unavailable',
     this.captionsNoStreamBody =
-        'We couldn’t find a local castable stream URL for this track.',
+        'We couldn’t find a direct stream URL for this track.',
     this.captionsUnsupportedTitle = 'Captions unavailable',
     this.captionsUnsupportedBody =
         'On-device transcription isn’t available on this device.',

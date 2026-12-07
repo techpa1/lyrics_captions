@@ -2,21 +2,20 @@
 
 On-device **synced lyrics** and **live stream captions** for Flutter.
 
-Themeable UI (Cast / Airable-style), HLS + progressive capture, TuneIn media
-resolution, and Whisper transcription — **no server and no API keys** for
-captions.
+Themeable UI, progressive + HLS capture, radio media JSON resolution, and
+Whisper transcription — **no server and no API keys** for captions.
 
 [![pub package](https://img.shields.io/pub/v/lyrics_captions.svg)](https://pub.dev/packages/lyrics_captions)
 
 ## Features
 
-- Synced + plain lyrics from LRCLIB
-- Live captions from castable HTTP(S) streams (progressive + HLS)
-- TuneIn `…/profiles/{id}/media` JSON → real PlayUrl (skips ad bumps)
+- Synced + plain lyrics from [LRCLIB](https://lrclib.net)
+- Live captions from direct HTTP(S) streams (progressive + HLS)
+- Radio profile `/media` JSON → playable stream URL (skips short preroll clips)
 - MPEG-TS demux so Whisper can read HLS `.ts` segments
 - Podcast progress matching (HTTP `Range` / HLS VOD seek)
-- OEM-friendly theming: `LyricsCaptionsStyle`, `LyricsCaptionsScope`, builders
-- Easy host enable/disable via `LyricsCaptions.enabled`
+- Host theming: `LyricsCaptionsStyle`, `LyricsCaptionsScope`, builders
+- Easy enable/disable via `LyricsCaptions.enabled`
 
 ## Platforms
 
@@ -40,7 +39,7 @@ Or from Git while iterating:
 dependencies:
   lyrics_captions:
     git:
-      url: https://github.com/YOUR_GITHUB_USERNAME/lyrics_captions.git
+      url: https://github.com/techpa1/lyrics_captions.git
       ref: main
 ```
 
@@ -73,16 +72,16 @@ Future<void> openLyrics(BuildContext context) {
 ### Live captions (radio / podcast)
 
 ```dart
-LyricsCaptions.mediaCache = myCastHistoryCache; // optional
+LyricsCaptions.mediaCache = myMediaCache; // optional
 LyricsCaptions.extractHttpUrl = myPayloadExtractor; // optional
 
 await LyricsCaptions.show(
   context,
   LyricsCaptionsRequest(
-    song: stationName,
+    song: stationOrEpisodeTitle,
     artist: '',
-    songUrl: streamOrTuneInMediaUrl,
-    deviceName: speakerName,
+    songUrl: streamOrRadioMediaUrl,
+    deviceName: playerName,
     useLiveCaptions: true,
     matchProgress: isPodcast, // seek captions near playhead
     positionSec: currentSeconds,
@@ -91,7 +90,7 @@ await LyricsCaptions.show(
 );
 ```
 
-### Theme like Airable / Cast UI
+### Theme from the host app
 
 ```dart
 LyricsCaptions.styleResolver = (context) {
@@ -128,7 +127,7 @@ LyricsCaptions.show
   └─ showLyricsCaptionsSheet (themed UI)
        ├─ LyricsService          → LRCLIB
        └─ LiveCaptionsService
-            ├─ CaptionsStreamUrlResolver (+ TuneInMediaResolver)
+            ├─ CaptionsStreamUrlResolver (+ RadioMediaResolver)
             ├─ StreamAudioCapture (progressive / HLS)
             ├─ MpegTsAudioDemux
             └─ WhisperCaptionsEngine (whisper_ggml)
@@ -136,10 +135,10 @@ LyricsCaptions.show
 
 Host apps optionally supply:
 
-- `LyricsMediaCache` — last-played / cast history JSON
+- `LyricsMediaCache` — last-played / media history JSON
 - `extractHttpUrl` — unwrap device playback payloads
 - `playbackFactory` — stream position updates into the open sheet
-- `styleResolver` — OEM colors / fonts / copy
+- `styleResolver` — host colors / fonts / copy
 
 ## Privacy
 
@@ -149,22 +148,6 @@ are buffered and transcribed **on device**. Nothing is uploaded by this package.
 ## Example
 
 See the [`example/`](example/) app for a minimal host integration.
-
-## Pub points checklist
-
-- MIT license
-- `analysis_options.yaml` with `flutter_lints`
-- Documented public entrypoints in README
-- Example app
-- Multi-platform Flutter support via `whisper_ggml`
-- No private/path-only dependencies
-
-Before publishing, replace `YOUR_GITHUB_USERNAME` in `pubspec.yaml` and this
-README, then run:
-
-```bash
-dart pub publish --dry-run
-```
 
 ## License
 

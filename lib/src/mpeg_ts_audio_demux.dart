@@ -8,7 +8,7 @@ import 'package:path_provider/path_provider.dart';
 ///
 /// HLS live segments (`.ts`) are transport streams; Whisper's min FFmpeg build
 /// often cannot convert them. Demuxing to `.mp3` / `.aac` first makes captions
-/// work for Airable Bitgravity and similar radios.
+/// work for common HLS live radio segments.
 class MpegTsAudioDemux {
   MpegTsAudioDemux._();
 

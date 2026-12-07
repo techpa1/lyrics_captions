@@ -2,24 +2,23 @@ import 'dart:convert';
 
 import 'package:lyrics_captions/src/lyrics_log.dart';
 import 'package:lyrics_captions/src/lyrics_media_cache.dart';
+import 'package:lyrics_captions/src/radio_media_resolver.dart';
 import 'package:lyrics_captions/src/stream_audio_capture.dart';
-import 'package:lyrics_captions/src/tunein_media_resolver.dart';
 
-/// Resolves a direct HTTP(S) media URL for live captions — typically the same
-/// castable stream URL stored locally by the host app.
+/// Resolves a direct HTTP(S) media URL for live captions.
 ///
-/// TuneIn stores `api.radiotime.com/profiles/…/media` JSON gateways; those are
-/// expanded to a real PlayUrl (skipping ad bumps) via [TuneInMediaResolver].
+/// Some radio providers expose a JSON `/media` gateway instead of a raw stream;
+/// those are expanded to a playable URL via [RadioMediaResolver].
 class CaptionsStreamUrlResolver {
   CaptionsStreamUrlResolver({
     LyricsMediaCache? cache,
-    TuneInMediaResolver? mediaResolver,
+    RadioMediaResolver? mediaResolver,
     this.extractHttpUrl,
   })  : _cache = cache,
-        _mediaResolver = mediaResolver ?? TuneInMediaResolver();
+        _mediaResolver = mediaResolver ?? RadioMediaResolver();
 
   final LyricsMediaCache? _cache;
-  final TuneInMediaResolver _mediaResolver;
+  final RadioMediaResolver _mediaResolver;
   final String? Function(String raw)? extractHttpUrl;
 
   Future<String?> resolve({
@@ -28,11 +27,11 @@ class CaptionsStreamUrlResolver {
     required String songUrl,
     String deviceName = '',
   }) async {
-    // 1) Fast path: extract from current PlayUrl / songUrl envelope.
-    final fromDevice = await _finalizeUrl(_normalizeCastableUrl(songUrl));
+    // 1) Fast path: current playback URL / payload.
+    final fromDevice = await _finalizeUrl(_normalizeStreamUrl(songUrl));
     if (fromDevice != null) {
       logger.info(
-        'CaptionsStreamUrlResolver: PlayUrl → ${_short(fromDevice)}',
+        'CaptionsStreamUrlResolver: playback URL → ${_short(fromDevice)}',
       );
       return fromDevice;
     }
@@ -41,17 +40,17 @@ class CaptionsStreamUrlResolver {
     final cache = _cache;
     if (cache == null) {
       logger.warning(
-        'CaptionsStreamUrlResolver: no castable stream URL '
+        'CaptionsStreamUrlResolver: no direct stream URL '
         '(song="$song", artist="$artist", device="$device", '
         'songUrl="${_short(songUrl)}")',
       );
       return null;
     }
 
-    // 2) Last-played Cast payload for this device (no title match required).
+    // 2) Last-played payload for this device.
     if (device.isNotEmpty) {
       final lastJson = await cache.lastPlayedJsonForDevice(device);
-      final fromLast = await _finalizeUrl(_urlFromCastJson(lastJson));
+      final fromLast = await _finalizeUrl(_urlFromMediaJson(lastJson));
       if (fromLast != null) {
         logger.info(
           'CaptionsStreamUrlResolver: last-played → ${_short(fromLast)}',
@@ -59,10 +58,10 @@ class CaptionsStreamUrlResolver {
         return fromLast;
       }
 
-      // 3) Cast history — prefer title/artist match, else first castable URL.
+      // 3) Media history — prefer title/artist match, else first usable URL.
       String? fallback;
-      for (final entry in await cache.castHistoryForDevice(device)) {
-        final url = await _finalizeUrl(_urlFromCastMap(entry));
+      for (final entry in await cache.mediaHistoryForDevice(device)) {
+        final url = await _finalizeUrl(_urlFromMediaMap(entry));
         if (url == null) continue;
         if (_matchesPlayback(entry, song, artist)) {
           logger.info(
@@ -82,7 +81,7 @@ class CaptionsStreamUrlResolver {
 
     // 4) Global last-played.
     final anyLast = await cache.lastPlayedJson();
-    final fromAny = await _finalizeUrl(_urlFromCastJson(anyLast));
+    final fromAny = await _finalizeUrl(_urlFromMediaJson(anyLast));
     if (fromAny != null) {
       logger.info(
         'CaptionsStreamUrlResolver: global last-played → ${_short(fromAny)}',
@@ -91,53 +90,53 @@ class CaptionsStreamUrlResolver {
     }
 
     logger.warning(
-      'CaptionsStreamUrlResolver: no castable stream URL '
+      'CaptionsStreamUrlResolver: no direct stream URL '
       '(song="$song", artist="$artist", device="$device", '
       'songUrl="${_short(songUrl)}")',
     );
     return null;
   }
 
-  /// Expand TuneIn `/media` profile JSON → direct PlayUrl when needed.
+  /// Expand radio `/media` JSON → direct stream URL when needed.
   Future<String?> _finalizeUrl(String? url) async {
     if (url == null || url.isEmpty) return null;
-    if (!TuneInMediaResolver.isProfileMediaUrl(url)) return url;
+    if (!RadioMediaResolver.isProfileMediaUrl(url)) return url;
 
     final direct = await _mediaResolver.resolveProfileMediaUrl(url);
     if (direct == null || direct.isEmpty) {
       logger.warning(
-        'CaptionsStreamUrlResolver: TuneIn /media did not resolve → '
+        'CaptionsStreamUrlResolver: radio /media did not resolve → '
         '${_short(url)}',
       );
       return null;
     }
     if (!isCapturableStreamUrl(direct)) {
       logger.warning(
-        'CaptionsStreamUrlResolver: TuneIn PlayUrl not capturable → '
+        'CaptionsStreamUrlResolver: resolved URL not capturable → '
         '${_short(direct)}',
       );
       return null;
     }
     logger.info(
-      'CaptionsStreamUrlResolver: TuneIn /media → ${_short(direct)}',
+      'CaptionsStreamUrlResolver: radio /media → ${_short(direct)}',
     );
     return direct;
   }
 
-  String? _urlFromCastJson(String json) {
+  String? _urlFromMediaJson(String json) {
     if (json.trim().isEmpty) return null;
     try {
       final decoded = jsonDecode(json);
       if (decoded is! Map) return null;
-      return _urlFromCastMap(Map<String, dynamic>.from(decoded));
+      return _urlFromMediaMap(Map<String, dynamic>.from(decoded));
     } catch (_) {
       return null;
     }
   }
 
-  String? _urlFromCastMap(Map<String, dynamic> map) {
+  String? _urlFromMediaMap(Map<String, dynamic> map) {
     final raw = (map['streamUrl'] as String?)?.trim() ?? '';
-    return _normalizeCastableUrl(raw);
+    return _normalizeStreamUrl(raw);
   }
 
   bool _matchesPlayback(Map<String, dynamic> map, String song, String artist) {
@@ -159,7 +158,7 @@ class CaptionsStreamUrlResolver {
     return false;
   }
 
-  String? _normalizeCastableUrl(String raw) {
+  String? _normalizeStreamUrl(String raw) {
     if (raw.trim().isEmpty) return null;
     final extracted = extractHttpUrl?.call(raw) ?? raw.trim();
     if (!isCapturableStreamUrl(extracted)) return null;

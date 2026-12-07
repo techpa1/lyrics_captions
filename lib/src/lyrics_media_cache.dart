@@ -1,8 +1,11 @@
-/// Host-provided Cast history used to recover a direct media URL.
+/// Host-provided playback history used to recover a direct media URL.
 abstract class LyricsMediaCache {
   Future<String> lastPlayedJsonForDevice(String deviceName);
 
   Future<String> lastPlayedJson();
 
-  Future<List<Map<String, dynamic>>> castHistoryForDevice(String deviceName);
+  /// Recent media payloads for [deviceName] (newest first preferred).
+  ///
+  /// Each map may include `streamUrl`, `title`, and `artist`.
+  Future<List<Map<String, dynamic>>> mediaHistoryForDevice(String deviceName);
 }

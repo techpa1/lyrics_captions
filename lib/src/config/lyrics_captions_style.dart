@@ -6,7 +6,7 @@ import 'package:lyrics_captions/src/config/lyrics_captions_spacing.dart';
 import 'package:lyrics_captions/src/config/lyrics_captions_strings.dart';
 import 'package:lyrics_captions/src/config/lyrics_captions_typography.dart';
 
-/// Single host style object for lyrics / captions UI (same idea as Cast/Airable).
+/// Single host style object for lyrics / captions UI.
 @immutable
 class LyricsCaptionsStyle {
   const LyricsCaptionsStyle({

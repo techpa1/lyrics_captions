@@ -3,11 +3,13 @@ import 'dart:io';
 
 import 'package:lyrics_captions/src/lyrics_log.dart';
 
-/// Resolves TuneIn `…/profiles/{id}/media` JSON gateways to a direct PlayUrl.
+/// Resolves radio profile `/media` JSON gateways (e.g. RadioTime) to a direct
+/// playable HTTP(S) stream URL.
 ///
-/// Skips short ad/bump clips when a real station stream is also present.
-class TuneInMediaResolver {
-  TuneInMediaResolver({
+/// When multiple URLs are present, short preroll/ad clips are skipped in favor
+/// of the real station stream.
+class RadioMediaResolver {
+  RadioMediaResolver({
     this.requestTimeout = const Duration(seconds: 8),
   });
 
@@ -18,6 +20,7 @@ class TuneInMediaResolver {
     caseSensitive: false,
   );
 
+  /// Whether [url] looks like a RadioTime-style profile media JSON endpoint.
   static bool isProfileMediaUrl(String url) {
     return _profileMediaUrlPattern.hasMatch(url.trim());
   }
@@ -47,14 +50,14 @@ class TuneInMediaResolver {
           .timeout(requestTimeout);
       return extractPlayUrl(jsonDecode(body));
     } catch (e) {
-      logger.warning('TuneInMediaResolver: resolve failed → $e');
+      logger.warning('RadioMediaResolver: resolve failed → $e');
       return null;
     } finally {
       client.close(force: true);
     }
   }
 
-  /// Prefer non-ad bump PlayUrls from TuneIn `/media` JSON.
+  /// Prefer non-preroll PlayUrls from a radio `/media` JSON payload.
   static String? extractPlayUrl(dynamic json) {
     final candidates = <String>[];
     _collectPlayUrls(json, candidates);

@@ -13,7 +13,7 @@ export 'src/lyrics_models.dart';
 export 'src/lyrics_service.dart';
 export 'src/mpeg_ts_audio_demux.dart';
 export 'src/stream_audio_capture.dart';
-export 'src/tunein_media_resolver.dart';
+export 'src/radio_media_resolver.dart';
 export 'src/ui/live_captions_panel.dart';
 export 'src/ui/lyrics_captions_playback.dart';
 export 'src/ui/lyrics_captions_sheet.dart';

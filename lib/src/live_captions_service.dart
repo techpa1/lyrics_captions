@@ -18,7 +18,7 @@ enum LiveCaptionsStatus {
   error,
 }
 
-/// Live captions from the locally stored castable media URL (not the mic).
+/// Live captions from a direct media URL buffered on-device (not the mic).
 class LiveCaptionsService {
   LiveCaptionsService({
     this.song = '',
@@ -98,7 +98,7 @@ class LiveCaptionsService {
     if (_disposed || !_wantListening) return;
 
     if (resolved == null || resolved.isEmpty) {
-      logger.warning('LiveCaptionsService: no castable stream URL');
+      logger.warning('LiveCaptionsService: no direct stream URL');
       _setStatus(LiveCaptionsStatus.noStreamUrl);
       _emit();
       return;

@@ -33,7 +33,7 @@ class LyricsService {
     if (cached != null) return cached;
 
     try {
-      // 1) Broad search first — most reliable for speaker metadata.
+      // 1) Broad search first — most reliable with messy player metadata.
       TrackLyrics? result = await _searchBest(
         track: cleanedSong,
         artist: cleanedArtist,
@@ -123,7 +123,7 @@ class LyricsService {
     required String track,
     required String artist,
   }) async {
-    // Prefer a single `q` query — better recall with messy speaker metadata.
+    // Prefer a single `q` query — better recall with messy player metadata.
     final queries = <String>[
       [track, if (artist.isNotEmpty) artist].join(' '),
       track,
@@ -248,7 +248,7 @@ class LyricsService {
     return out;
   }
 
-  /// Album fields from speakers are often source names (TUNEIN), not albums.
+  /// Album fields from players are often source names, not real albums.
   static String _usableAlbum(String album) {
     if (album.isEmpty) return '';
     final upper = album.toUpperCase();

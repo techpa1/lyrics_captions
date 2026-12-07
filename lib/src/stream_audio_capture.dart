@@ -4,13 +4,14 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:lyrics_captions/src/lyrics_log.dart';
-import 'package:lyrics_captions/src/tunein_media_resolver.dart';
+import 'package:lyrics_captions/src/radio_media_resolver.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Whether [url] can be tapped as an HTTP(S) playback stream for captions.
-/// Rejects Luci `/content/` hosts and Airable `/play/` gateways (same as Cast).
-/// TuneIn `radiotime.com/profiles/…/media` JSON gateways are allowed — they are
-/// expanded to a PlayUrl before capture starts.
+///
+/// Rejects local device `/content/` proxies and authenticated `/play/`
+/// gateways that typically return 403 to anonymous clients. Radio profile
+/// `/media` JSON endpoints are allowed and expanded before capture starts.
 bool isCapturableStreamUrl(String? url) {
   final u = (url ?? '').trim();
   if (u.isEmpty) return false;
@@ -20,7 +21,7 @@ bool isCapturableStreamUrl(String? url) {
     return false;
   }
   if (lower.contains('/content/')) return false;
-  // Airable play gateways need device/session auth and return 403 to the app.
+  // Authenticated play gateways often need a session cookie / device token.
   if (lower.contains('airable.io') &&
       lower.contains('/play/') &&
       !lower.contains('redirect.airable.io')) {
@@ -117,14 +118,14 @@ class StreamAudioCapture {
     _matchProgress = matchProgress && _startAt > const Duration(seconds: 2);
 
     var url = streamUrl.trim();
-    // Defense in depth: expand TuneIn /media JSON if resolver left a profile URL.
-    if (TuneInMediaResolver.isProfileMediaUrl(url)) {
-      final direct = await TuneInMediaResolver().resolveProfileMediaUrl(url);
+    // Expand radio profile /media JSON if the host left a gateway URL.
+    if (RadioMediaResolver.isProfileMediaUrl(url)) {
+      final direct = await RadioMediaResolver().resolveProfileMediaUrl(url);
       if (direct == null || direct.isEmpty) {
         _running = false;
-        throw StateError('TuneIn /media did not resolve: $url');
+        throw StateError('Radio /media did not resolve: $url');
       }
-      logger.info('StreamAudioCapture: TuneIn /media → $direct');
+      logger.info('StreamAudioCapture: radio /media → $direct');
       url = direct;
     }
 
