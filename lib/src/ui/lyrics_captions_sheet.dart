@@ -103,10 +103,13 @@ class _LyricsCaptionsSheetState extends State<_LyricsCaptionsSheet> {
 
   void _onPlayback(LyricsCaptionsPlayback next) {
     if (!mounted) return;
-    final trackChanged = next.song.trim().isNotEmpty &&
-        (next.song != _song ||
-            next.artist != _artist ||
-            next.songUrl != _songUrl);
+    final nextSong = next.song.trim();
+    final nextArtist = next.artist.trim();
+    final nextUrl = next.songUrl.trim();
+    final trackChanged = nextSong.isNotEmpty &&
+        (nextSong != _song.trim() ||
+            (nextArtist.isNotEmpty && nextArtist != _artist.trim()) ||
+            (nextUrl.isNotEmpty && nextUrl != _songUrl.trim()));
     final nextLive = next.useLiveCaptions;
 
     setState(() {
@@ -413,6 +416,7 @@ class _LyricsCaptionsSheetState extends State<_LyricsCaptionsSheet> {
                   positionSec: _positionSec,
                   durationSec: _durationSec,
                   matchProgress: _matchProgress,
+                  isPlaying: _isPlaying,
                 )
               : _buildBody(style),
         ),

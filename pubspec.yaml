@@ -2,7 +2,7 @@ name: lyrics_captions
 description: >-
   On-device synced lyrics and live stream captions for Flutter.
   Themeable UI, HLS capture, and Whisper transcription — no server required.
-version: 0.1.1
+version: 0.1.2
 homepage: https://github.com/techpa1/lyrics_captions
 repository: https://github.com/techpa1/lyrics_captions
 issue_tracker: https://github.com/techpa1/lyrics_captions/issues

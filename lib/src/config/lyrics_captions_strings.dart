@@ -33,6 +33,10 @@ class LyricsCaptionsStrings {
     this.captionsErrorTitle = 'Captions stopped',
     this.captionsErrorBody =
         'Something went wrong while listening. Try again.',
+    this.startCaptions = 'Start',
+    this.stopCaptions = 'Stop',
+    this.captionsOffHint =
+        'Captions are off. Start them only when you need them — they use CPU and data.',
   });
 
   final String lyricsTitle;
@@ -60,4 +64,7 @@ class LyricsCaptionsStrings {
   final String captionsUnsupportedBody;
   final String captionsErrorTitle;
   final String captionsErrorBody;
+  final String startCaptions;
+  final String stopCaptions;
+  final String captionsOffHint;
 }

@@ -1,3 +1,13 @@
+## 0.1.2
+
+* Timed caption lines with progress-based highlight (podcasts) and latest-line
+  highlight (live radio).
+* `LyricsCaptionsInlinePreview` for showing the current lyric / caption lines
+  on a Now Playing surface; pauses capture when `active` is false.
+* Pass `isPlaying` into `LiveCaptionsPanel` for smoother position sync.
+* Inline Start/Stop for live captions so Now Playing does not run STT until
+  the user opts in (saves CPU, battery, and data).
+
 ## 0.1.1
 
 * Genericize public API and docs for standalone publishing.

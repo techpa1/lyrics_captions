@@ -18,6 +18,15 @@ enum LiveCaptionsStatus {
   error,
 }
 
+/// One finalized caption line with estimated media time.
+class CaptionLine {
+  const CaptionLine({required this.timeSec, required this.text});
+
+  /// Approximate media time (seconds) when this line was spoken.
+  final double timeSec;
+  final String text;
+}
+
 /// Live captions from a direct media URL buffered on-device (not the mic).
 class LiveCaptionsService {
   LiveCaptionsService({
@@ -59,7 +68,7 @@ class LiveCaptionsService {
 
   LiveCaptionsStatus _status = LiveCaptionsStatus.idle;
   String _partial = '';
-  final List<String> _finalLines = <String>[];
+  final List<CaptionLine> _finalLines = <CaptionLine>[];
   String? _errorMessage;
   bool _wantListening = false;
   bool _disposed = false;
@@ -67,6 +76,13 @@ class LiveCaptionsService {
   int _emptyTranscriptions = 0;
   StreamSubscription? _chunkSub;
   final Queue<File> _pending = Queue<File>();
+
+  /// Media second corresponding to [DateTime.now] when listening began.
+  int _sessionStartMediaSec = 0;
+  DateTime? _sessionStartWall;
+
+  /// Whisper finishes after the audio was heard — bias timestamps earlier.
+  static const double _transcriptionLagSec = 3.5;
 
   final _controller = StreamController<LiveCaptionsSnapshot>.broadcast();
 
@@ -77,6 +93,7 @@ class LiveCaptionsService {
         partial: _partial,
         finalLines: List.unmodifiable(_finalLines),
         errorMessage: _errorMessage,
+        matchProgress: matchProgress,
       );
 
   Future<void> start() async {
@@ -85,6 +102,8 @@ class LiveCaptionsService {
     _errorMessage = null;
     _partial = '';
     _pending.clear();
+    _sessionStartMediaSec = matchProgress ? positionSec.clamp(0, 1 << 30) : 0;
+    _sessionStartWall = DateTime.now();
 
     _setStatus(LiveCaptionsStatus.preparing);
     _emit();
@@ -182,8 +201,10 @@ class LiveCaptionsService {
           if (_disposed || !_wantListening) return;
           if (text != null && text.isNotEmpty) {
             _emptyTranscriptions = 0;
-            if (_finalLines.isEmpty || _finalLines.last != text) {
-              _finalLines.add(text);
+            if (_finalLines.isEmpty || _finalLines.last.text != text) {
+              _finalLines.add(
+                CaptionLine(timeSec: _estimateMediaTimeSec(), text: text),
+              );
               if (_finalLines.length > 60) {
                 _finalLines.removeRange(0, _finalLines.length - 60);
               }
@@ -242,6 +263,22 @@ class LiveCaptionsService {
     await start();
   }
 
+  /// Estimated media time for the audio just transcribed.
+  double _estimateMediaTimeSec() {
+    final wall = _sessionStartWall;
+    if (wall == null) {
+      return matchProgress ? positionSec.toDouble() : 0;
+    }
+    final elapsed =
+        DateTime.now().difference(wall).inMilliseconds / 1000.0;
+    final raw = _sessionStartMediaSec + elapsed - _transcriptionLagSec;
+    if (matchProgress) {
+      return raw.clamp(0.0, durationSec > 0 ? durationSec.toDouble() : 1e9);
+    }
+    // Live radio: keep a rising relative clock so lines stay ordered.
+    return raw < 0 ? 0 : raw;
+  }
+
   void _setStatus(LiveCaptionsStatus status) {
     _status = status;
   }
@@ -268,12 +305,45 @@ class LiveCaptionsSnapshot {
     required this.partial,
     required this.finalLines,
     this.errorMessage,
+    this.matchProgress = false,
   });
 
   final LiveCaptionsStatus status;
   final String partial;
-  final List<String> finalLines;
+  final List<CaptionLine> finalLines;
   final String? errorMessage;
+  final bool matchProgress;
 
   bool get hasContent => partial.isNotEmpty || finalLines.isNotEmpty;
+}
+
+/// Active caption index for [positionSec] (podcast) or latest line (live).
+int activeCaptionIndex(
+  List<CaptionLine> lines,
+  double positionSec, {
+  bool matchProgress = false,
+  bool hasPartial = false,
+}) {
+  if (lines.isEmpty) return -1;
+  if (!matchProgress) {
+    // Live radio / stream: current line is the newest final (or partial).
+    return lines.length - 1;
+  }
+  var lo = 0;
+  var hi = lines.length - 1;
+  var best = -1;
+  while (lo <= hi) {
+    final mid = (lo + hi) >> 1;
+    if (lines[mid].timeSec <= positionSec + 0.18) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  // Prefer the latest spoken line when playback has caught past all stamps
+  // or a partial is still rolling in.
+  if (best < 0 && hasPartial) return -1;
+  if (best < 0) return 0;
+  return best;
 }
