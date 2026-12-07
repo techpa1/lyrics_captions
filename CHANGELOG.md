@@ -1,9 +1,24 @@
+## 0.1.1
+
+* Genericize public API and docs for standalone publishing.
+* Rename `TuneInMediaResolver` → `RadioMediaResolver`.
+* Rename `castHistoryForDevice` → `mediaHistoryForDevice`.
+* Soften user-facing copy (“direct stream URL” instead of cast-specific wording).
+* Cap `topics` to 5 for pub.dev validation.
+* Expand package metadata / README for host-app theming.
+
 ## 0.1.0
 
-* Initial release.
-* Synced and plain lyrics fetch (LRCLIB).
-* Live captions from HTTP progressive and HLS streams.
-* Radio profile `/media` JSON → playable stream URL (skips preroll clips).
-* MPEG-TS demux for Whisper-friendly MP3/AAC.
-* Podcast progress matching via HTTP Range / HLS VOD seek.
-* Themeable UI via `LyricsCaptionsStyle` + `LyricsCaptionsScope`.
+### Added
+* Synced and plain lyrics fetch via LRCLIB.
+* Live captions from direct HTTP(S) progressive streams.
+* HLS live / VOD capture with playlist polling and segment download.
+* Radio profile `/media` JSON → playable stream URL (skips short preroll clips).
+* MPEG-TS demux so Whisper can transcribe HLS `.ts` segments.
+* Podcast progress matching via HTTP `Range` and HLS VOD segment seek.
+* Themeable UI: `LyricsCaptionsStyle`, `LyricsCaptionsScope`, colors,
+  typography, radius, spacing, strings, and optional builders.
+* Host hooks: `LyricsCaptions.enabled`, `styleResolver`, `mediaCache`,
+  `extractHttpUrl`, `playbackFactory`, and `opener`.
+* `LyricsMediaCache` for last-played / media history URL recovery.
+* Example app under `example/`.
