@@ -1,0 +1,20 @@
+name: lyrics_captions_example
+description: Minimal example for lyrics_captions.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.7.0
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  lyrics_captions:
+    path: ../
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

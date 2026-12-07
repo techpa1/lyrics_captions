@@ -1,0 +1,36 @@
+name: lyrics_captions
+description: >-
+  On-device synced lyrics and live stream captions for Flutter.
+  Themeable UI, HLS/TuneIn capture, and Whisper transcription — no server required.
+version: 0.1.0
+homepage: https://github.com/YOUR_GITHUB_USERNAME/lyrics_captions
+repository: https://github.com/YOUR_GITHUB_USERNAME/lyrics_captions
+issue_tracker: https://github.com/YOUR_GITHUB_USERNAME/lyrics_captions/issues
+documentation: https://github.com/YOUR_GITHUB_USERNAME/lyrics_captions#readme
+
+topics:
+  - lyrics
+  - captions
+  - speech-to-text
+  - whisper
+  - audio
+  - flutter
+
+environment:
+  sdk: ^3.7.0
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.4.0
+  path_provider: ^2.1.6
+  whisper_ggml: ^2.10.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
